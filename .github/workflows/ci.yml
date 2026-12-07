@@ -1,0 +1,17 @@
+# push と pull request のたびに、DB を使わないテスト（npm test）を動かす
+# DB を使うテスト（npm run test:db）は、abr-batch の MySQL・Elasticsearch が要るので、ここでは動かさない
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci # 部品を入れる（postinstall で prisma generate も動く。.env は無くてよい）
+      - run: npm test
