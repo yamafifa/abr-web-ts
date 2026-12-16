@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMPTY_CRITERIA } from "@/domain/rsdt/rsdt-repository";
 import { InMemoryRsdtRepository } from "@/test/in-memory-rsdt-repository";
 import { makeRsdt } from "@/test/rsdt-fixtures";
@@ -40,6 +40,21 @@ describe("SearchRsdt", () => {
     expect(r).toEqual({ rows: [], total: 0, page: 1, totalPages: 1 });
   });
 
+  it("0 件なら、一覧を取りに行かない（部分一致はもう一度全件を読むことになるため）", async () => {
+    const repo = new InMemoryRsdtRepository();
+    const findMany = vi.spyOn(repo, "findMany");
+    const r = await search(repo).execute({ criteria: EMPTY_CRITERIA, page: 999, perPage: 10 });
+    expect(r).toEqual({ rows: [], total: 0, page: 1, totalPages: 1 });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("1 件以上なら、一覧を 1 回だけ取る", async () => {
+    const repo = new InMemoryRsdtRepository(rows.slice(0, 1));
+    const findMany = vi.spyOn(repo, "findMany");
+    expect((await search(repo).execute({ criteria: EMPTY_CRITERIA, page: 1, perPage: 10 })).rows).toHaveLength(1);
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
   it("検索条件をリポジトリに渡す", async () => {
     const r = await search().execute({ criteria: { ...EMPTY_CRITERIA, rsdtNum: "12" }, page: 1, perPage: 10 });
     expect(r.total).toBe(1);
@@ -48,5 +63,7 @@ describe("SearchRsdt", () => {
 
   it("perPage が正しくなければエラー", async () => {
     await expect(search().execute({ criteria: EMPTY_CRITERIA, page: 1, perPage: 0 })).rejects.toThrow(RangeError);
+    const empty = search(new InMemoryRsdtRepository());
+    await expect(empty.execute({ criteria: EMPTY_CRITERIA, page: 1, perPage: 0 })).rejects.toThrow(RangeError);
   });
 });
