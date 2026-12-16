@@ -65,6 +65,17 @@ function toEntity(s: Source): Rsdt {
 
 type SearchResponse = { hits: { total: { value: number }; hits: { _index: string; _source: Source }[] } };
 
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** 応答の本文を読む。途中で切れた・時間切れ・JSON でないときも、画面に文を出せるように SearchIndexError にする */
+async function readBody<T>(res: Response, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (e) {
+    throw new SearchIndexError(`Elasticsearch の応答（${res.status}）を読めませんでした: ${messageOf(e)}`);
+  }
+}
+
 /**
  * Elasticsearch（abr-batch の es:index で作ったインデックス）で住居を探す
  * 公式のクライアントは入れず、fetch で REST API を呼ぶ。接続先は .env の ES_URL（無ければ http://127.0.0.1:9200）
@@ -87,13 +98,16 @@ export class ElasticsearchRsdtSearchIndex implements RsdtSearchIndex {
         cache: "no-store",
       });
     } catch (e) {
-      throw new SearchIndexError(`Elasticsearch に接続できません（${this.url}）: ${e instanceof Error ? e.message : e}`);
+      throw new SearchIndexError(`Elasticsearch に接続できません（${this.url}）: ${messageOf(e)}`);
     }
     if (res.status === 404) {
       throw new SearchIndexError(`Elasticsearch にインデックス ${ALIAS} がありません。abr-batch で npm run es:index を実行してください`);
     }
-    if (!res.ok) throw new SearchIndexError(`Elasticsearch が ${res.status} を返しました: ${(await res.text()).slice(0, 300)}`);
-    return (await res.json()) as T;
+    if (!res.ok) {
+      const text = await readBody(res, () => res.text());
+      throw new SearchIndexError(`Elasticsearch が ${res.status} を返しました: ${text.slice(0, 300)}`);
+    }
+    return readBody(res, () => res.json() as Promise<T>);
   }
 
   async page(criteria: RsdtSearchCriteria, { size, after, desc }: { size: number; after?: string; desc?: boolean }): Promise<SearchIndexPage> {

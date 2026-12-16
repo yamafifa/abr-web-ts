@@ -27,7 +27,7 @@ export interface RsdtSearchIndex {
   indexName(): Promise<string | null>;
 }
 
-/** 検索用インデックスに接続できない・インデックスが無い */
+/** 検索用インデックスに接続できない・インデックスが無い・応答を読めない */
 export class SearchIndexError extends Error {
   constructor(message: string) {
     super(message);
