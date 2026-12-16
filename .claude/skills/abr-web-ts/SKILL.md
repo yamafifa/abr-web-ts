@@ -54,7 +54,7 @@ grep -rln "prisma\|@/infrastructure" src/app src/components || echo OK
 ```bash
 npm test          # DB を使わない（約 0.3 秒）
 npm run test:db   # 本物の DB と Elasticsearch を使う（約 3 秒）。書き換えはトランザクションで取り消す
-npx tsc --noEmit && npm run lint
+npm run typecheck && npm run lint
 npm run build
 ```
 
@@ -78,6 +78,11 @@ node .claude/skills/abr-web-ts/scripts/call-action.cjs delete 131016_0001001_006
 ```
 
 - 見た目・モーダルの動きは確かめられないので、「確かめていない」とユーザーに伝える
+
+### 画面の確認（ブラウザがある環境）
+
+- 更新・削除の画面を試すときは、送信を止める仕掛け（`window.fetch` の差し替えなど）が入ったのを**見てから**、次の操作をする。ページを開く・仕掛けを入れる・キーを押す、をまとめて送らない（サーバーの起動前に送って、仕掛けが無いまま Enter が押されたことがある）
+- 終わったら、上の件数とチェックサムで、DB が元のままか確かめる
 
 ### サーバーの止め方・起動のし直し
 

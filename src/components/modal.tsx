@@ -17,13 +17,20 @@ type Props = {
 /** 確認用のモーダル。ブラウザの <dialog> を使うので、Esc で閉じる・後ろを操作できない、が最初から付いている */
 export function ConfirmModal({ open, title, children, confirmLabel, danger, pending, onConfirm, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // 取り消せない操作は、Enter を押しただけで進まないように「キャンセル」を選んでおく
+      // autoFocus は、直接開いたページとリンクで移ったページで選ばれるボタンが変わるので使わない
+      (danger ? cancelRef : confirmRef).current?.focus();
+    }
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, danger]);
 
   return (
     <dialog
@@ -49,6 +56,7 @@ export function ConfirmModal({ open, title, children, confirmLabel, danger, pend
       </div>
       <div className="flex justify-end gap-2 border-t border-white/10 bg-slate-950/40 px-6 py-4">
         <button
+          ref={cancelRef}
           type="button"
           onClick={onClose}
           disabled={pending}
@@ -57,10 +65,12 @@ export function ConfirmModal({ open, title, children, confirmLabel, danger, pend
           キャンセル
         </button>
         <button
+          ref={confirmRef}
           type="button"
           onClick={onConfirm}
+          // 入力欄で Enter を押し続けたとき、開いたばかりのモーダルの確認まで進まないようにする
+          onKeyDown={(e) => e.key === "Enter" && e.repeat && e.preventDefault()}
           disabled={pending}
-          autoFocus
           className={`rounded-lg px-4 py-2 text-sm font-medium text-slate-950 shadow-lg disabled:opacity-60 ${
             danger
               ? "bg-rose-400 shadow-rose-500/20 hover:bg-rose-300"

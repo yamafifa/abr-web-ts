@@ -1,9 +1,11 @@
-# push と pull request のたびに、DB を使わないテスト（npm test）を動かす
+# push と pull request のたびに、lint・型の検査・DB を使わないテスト・ビルドを動かす
 # DB を使うテスト（npm run test:db）は、abr-batch の MySQL・Elasticsearch が要るので、ここでは動かさない
 name: CI
 on:
   push:
   pull_request:
+permissions:
+  contents: read # コードを読むだけ。リポジトリへの書き込みはしない
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,4 +16,9 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci # 部品を入れる（postinstall で prisma generate も動く。.env は無くてよい）
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
+      - run: npm run build # Google Fonts からフォントを取るので、外につながらないと失敗する
+        env:
+          DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci # ビルドでは DB につながないが、URL の形の値は要る（この値は仮のもの）

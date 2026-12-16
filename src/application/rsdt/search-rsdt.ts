@@ -24,7 +24,9 @@ export class SearchRsdt {
   async execute({ criteria, page, perPage }: SearchRsdtInput): Promise<SearchRsdtOutput> {
     if (!Number.isInteger(perPage) || perPage < 1) throw new RangeError(`perPage が正しくありません: ${perPage}`);
     const total = await this.repository.count(criteria);
-    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    // 0 件と分かったら、一覧は取りに行かない（部分一致だと、もう一度全件を読むことになるため）
+    if (total === 0) return { rows: [], total, page: 1, totalPages: 1 };
+    const totalPages = Math.ceil(total / perPage);
     const current = Math.min(Math.max(1, Math.floor(page) || 1), totalPages);
     const rows = await this.repository.findMany(criteria, (current - 1) * perPage, perPage);
     return { rows, total, page: current, totalPages };
