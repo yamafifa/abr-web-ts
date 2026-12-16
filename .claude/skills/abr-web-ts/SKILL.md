@@ -54,7 +54,7 @@ grep -rln "prisma\|@/infrastructure" src/app src/components || echo OK
 ```bash
 npm test          # DB を使わない（約 0.3 秒）
 npm run test:db   # 本物の DB と Elasticsearch を使う（約 3 秒）。書き換えはトランザクションで取り消す
-npx tsc --noEmit && npm run lint
+npm run typecheck && npm run lint
 npm run build
 ```
 

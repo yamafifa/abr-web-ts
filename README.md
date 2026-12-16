@@ -86,9 +86,12 @@ infrastructure（Prisma で DB を読み書きする・Elasticsearch で探す�
 
 ```bash
 npm test          # DB を使わないテスト（domain・application・presentation・検索条件の組み立て）
+npm run lint      # 書き方の検査（ESLint）
+npm run typecheck # 型の検査（ルートの型を作ってから tsc）
 npm run test:db   # 本物の DB と Elasticsearch を使うテスト（abr-batch の DB を起動して全件入れ、npm run es:index も実行しておく）
 ```
 
+- push と pull request のたびに、GitHub Actions で lint・型の検査・`npm test`・ビルドを動かします（[.github/workflows/ci.yml](.github/workflows/ci.yml)）
 - ユースケースのテストは、DB の代わりにメモリ上のリポジトリ（`src/test/in-memory-rsdt-repository.ts`）を渡して動かします
 - `test:db` で書き換えるテストは、トランザクションの中で実行して最後に取り消すので、DB の中身は変わりません
 
